@@ -134,7 +134,7 @@ coverage run -a --branch bin/kernel-hardening-checker -s $SYSCTL_EXAMPLE -m show
 echo ">>>>> check sysctl.conf (it should not fail) <<<<<"
 if [ ! -f "/etc/sysctl.conf" ] ; then
     echo "/etc/sysctl.conf does not exist, create a fake one"
-    echo "# sysctl.conf contents here" > /etc/sysctl.conf
+    echo "# sysctl.conf contents here" | $SUDO tee /etc/sysctl.conf > /dev/null
 fi
 cat /etc/sysctl.conf
 coverage run -a --branch bin/kernel-hardening-checker -s /etc/sysctl.conf
