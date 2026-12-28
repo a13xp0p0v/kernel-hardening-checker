@@ -34,7 +34,6 @@ def add_kconfig_checks(l: list[ChecklistObjType], arch: str) -> None:
 
     efi_not_set = KconfigCheck('-', '-', 'EFI', 'is not set')
     cc_is_gcc = KconfigCheck('-', '-', 'CC_IS_GCC', 'y')  # exists since v4.18
-    cc_is_clang = KconfigCheck('-', '-', 'CC_IS_CLANG', 'y')  # exists since v4.18
     if arch in {'X86_64', 'X86_32'}:
         cpu_sup_amd_not_set = KconfigCheck('-', '-', 'CPU_SUP_AMD', 'is not set')
         cpu_sup_intel_not_set = KconfigCheck('-', '-', 'CPU_SUP_INTEL', 'is not set')
@@ -210,14 +209,16 @@ def add_kconfig_checks(l: list[ChecklistObjType], arch: str) -> None:
     l += [KconfigCheck('self_protection', 'kspp', 'ZERO_CALL_USED_REGS', 'y')]
           # ZERO_CALL_USED_REGS is useless against ROP, however AMD claims that it makes
           # the BTC-RET attack harder (Branch Type Confusion for RET instructions, CVE-2022-29900)
+    cfi_is_set = KconfigCheck('self_protection', 'kspp', 'CFI', 'y')
     cfi_clang_is_set = KconfigCheck('self_protection', 'kspp', 'CFI_CLANG', 'y')
-    cfi_clang_permissive_not_set = KconfigCheck('self_protection', 'kspp', 'CFI_PERMISSIVE', 'is not set')
+    cfi_permissive_not_set = KconfigCheck('self_protection', 'kspp', 'CFI_PERMISSIVE', 'is not set')
     l += [OR(KconfigCheck('self_protection', 'kspp', 'DEBUG_CREDENTIALS', 'y'),
              VersionCheck((6, 6, 8)))]  # DEBUG_CREDENTIALS was dropped in v6.6.8
     l += [OR(KconfigCheck('self_protection', 'kspp', 'DEBUG_NOTIFIERS', 'y'),
+             AND(cfi_is_set,
+                 cfi_permissive_not_set),
              AND(cfi_clang_is_set,
-                 cfi_clang_permissive_not_set,
-                 cc_is_clang))]
+                 cfi_permissive_not_set))]
     kfence_is_set = KconfigCheck('self_protection', 'kspp', 'KFENCE', 'y')
     l += [kfence_is_set]
     l += [AND(KconfigCheck('self_protection', 'kspp', 'KFENCE_SAMPLE_INTERVAL', '100'),
@@ -304,11 +305,11 @@ def add_kconfig_checks(l: list[ChecklistObjType], arch: str) -> None:
     if arch in {'ARM64', 'ARM', 'RISCV'}:
         l += [KconfigCheck('self_protection', 'kspp', 'WERROR', 'y')]
     if arch in {'X86_64', 'ARM64'}:
-        l += [AND(cfi_clang_is_set,
-                  cc_is_clang)]
-        l += [AND(cfi_clang_permissive_not_set,
-                  cfi_clang_is_set,
-                  cc_is_clang)]
+        l += [OR(cfi_is_set,
+                 cfi_clang_is_set)]
+        l += [AND(cfi_permissive_not_set,
+                  OR(cfi_is_set,
+                     cfi_clang_is_set))]
     if arch in {'X86_64', 'X86_32'}:
         l += [KconfigCheck('self_protection', 'kspp', 'IOMMU_DEFAULT_DMA_STRICT', 'y')]
         l += [KconfigCheck('self_protection', 'kspp', 'IOMMU_DEFAULT_DMA_LAZY', 'is not set')]
