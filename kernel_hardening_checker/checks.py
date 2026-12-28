@@ -164,7 +164,8 @@ def add_kconfig_checks(l: list[ChecklistObjType], arch: str) -> None:
         l += [KconfigCheck('self_protection', 'defconfig', 'ARM64_EPAN', 'y')]
         l += [KconfigCheck('self_protection', 'defconfig', 'UNMAP_KERNEL_AT_EL0', 'y')]
         l += [KconfigCheck('self_protection', 'defconfig', 'ARM64_E0PD', 'y')]
-        l += [KconfigCheck('self_protection', 'defconfig', 'RODATA_FULL_DEFAULT_ENABLED', 'y')]
+        l += [OR(KconfigCheck('self_protection', 'defconfig', 'RODATA_FULL_DEFAULT_ENABLED', 'y'),
+                 VersionCheck((6, 18, 0)))]  # RODATA_FULL_DEFAULT_ENABLED was dropped in v6.18
         l += [KconfigCheck('self_protection', 'defconfig', 'ARM64_PTR_AUTH_KERNEL', 'y')]
         l += [KconfigCheck('self_protection', 'defconfig', 'ARM64_BTI_KERNEL', 'y')]
         l += [KconfigCheck('self_protection', 'defconfig', 'ARM_SMMU', 'y')]
@@ -721,7 +722,12 @@ def add_cmdline_checks(l: list[ChecklistObjType], arch: str) -> None:
                      CmdlineCheck('-', '-', 'ssbd', 'is not set')))]
         l += [OR(CmdlineCheck('self_protection', 'defconfig', 'rodata', 'full'),
                  AND(KconfigCheck('self_protection', 'defconfig', 'RODATA_FULL_DEFAULT_ENABLED', 'y'),
-                     CmdlineCheck('-', '-', 'rodata', 'is not set')))]
+                     CmdlineCheck('-', '-', 'rodata', 'is not set')),
+                 AND(CmdlineCheck('self_protection', 'defconfig', 'rodata', 'on'),
+                     VersionCheck((6, 18, 0))),
+                 AND(CmdlineCheck('self_protection', 'defconfig', 'rodata', 'is not set'),
+                     VersionCheck((6, 18, 0))))]
+                 # rodata=full was removed in v6.18. rodata=on now enables full rodata
 
     # 'self_protection', 'kspp'
     l += [CmdlineCheck('self_protection', 'kspp', 'slab_merge', 'is not set')]  # consequence of 'slab_nomerge' by kspp
